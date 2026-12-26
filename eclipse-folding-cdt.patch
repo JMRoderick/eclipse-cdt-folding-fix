@@ -1,0 +1,93 @@
+diff --git a/core/org.eclipse.cdt.ui/META-INF/MANIFEST.MF b/core/org.eclipse.cdt.ui/META-INF/MANIFEST.MF
+index aa730e59..e7462e53 100644
+--- a/core/org.eclipse.cdt.ui/META-INF/MANIFEST.MF
++++ b/core/org.eclipse.cdt.ui/META-INF/MANIFEST.MF
+@@ -2,7 +2,7 @@ Manifest-Version: 1.0
+ Bundle-ManifestVersion: 2
+ Bundle-Name: %pluginName
+ Bundle-SymbolicName: org.eclipse.cdt.ui; singleton:=true
+-Bundle-Version: 9.1.0.qualifier
++Bundle-Version: 9.1.1.qualifier
+ Bundle-Activator: org.eclipse.cdt.ui.CUIPlugin
+ Bundle-Vendor: %providerName
+ Bundle-Localization: plugin
+diff --git a/core/org.eclipse.cdt.ui/src/org/eclipse/cdt/internal/ui/text/folding/DefaultCFoldingStructureProvider.java b/core/org.eclipse.cdt.ui/src/org/eclipse/cdt/internal/ui/text/folding/DefaultCFoldingStructureProvider.java
+index c1d416f8..47881c88 100644
+--- a/core/org.eclipse.cdt.ui/src/org/eclipse/cdt/internal/ui/text/folding/DefaultCFoldingStructureProvider.java
++++ b/core/org.eclipse.cdt.ui/src/org/eclipse/cdt/internal/ui/text/folding/DefaultCFoldingStructureProvider.java
+@@ -1070,7 +1070,27 @@ public class DefaultCFoldingStructureProvider implements ICFoldingStructureProvi
+ 		fCommentFoldingEnabled = true;
+ 	}
+ 
++	private final java.util.Set<String> fCollapsedKeys = new java.util.HashSet<>();
++
++	private static String getStableKey(CProjectionAnnotation ann) {
++		Object elem = ann.getElement();
++		if (elem instanceof ICElement ce) return ann.getCategory() + ":" + ce.getElementName();
++		return ann.getCategory() + ":" + String.valueOf(elem);
++	}
++
++	private static boolean hasSyntaxError(IASTTranslationUnit ast) {
++		if (ast == null) return false;
++		if (ast.getPreprocessorProblemsCount() > 0) return true;
++		final boolean[] err = { false };
++		ast.accept(new ASTVisitor(true) {
++			@Override
++			public int visit(IASTProblem problem) { err[0] = true; return PROCESS_ABORT; }
++		});
++		return err[0];
++	}
++
+ 	private void update(FoldingStructureComputationContext ctx) {
++		if (!fInitialReconcilePending && ctx != null && (ctx.fAST == null || hasSyntaxError(ctx.fAST))) return;
+ 		if (ctx == null || !isConsistent(fInput))
+ 			return;
+ 
+@@ -1086,6 +1106,13 @@ public class DefaultCFoldingStructureProvider implements ICFoldingStructureProvi
+ 		computeFoldingStructure(ctx);
+ 		Map<CProjectionAnnotation, Position> updated = ctx.fMap;
+ 		Map<Object, List<Tuple>> previous = computeCurrentStructure(ctx);
++		for (List<Tuple> tList : previous.values()) {
++			for (Tuple t : tList) {
++				String k = getStableKey(t.annotation);
++				if (t.annotation.isCollapsed()) fCollapsedKeys.add(k);
++				else fCollapsedKeys.remove(k);
++			}
++		}
+ 
+ 		Iterator<CProjectionAnnotation> e = updated.keySet().iterator();
+ 		while (e.hasNext()) {
+@@ -1093,7 +1120,7 @@ public class DefaultCFoldingStructureProvider implements ICFoldingStructureProvi
+ 			Object key = newAnnotation.getElement();
+ 			Position newPosition = updated.get(newAnnotation);
+ 
+-			List<Tuple> annotations = previous.get(key);
++			List<Tuple> annotations = previous.get(getStableKey(newAnnotation));
+ 			if (annotations == null) {
+ 				if (DEBUG)
+ 					System.out.println("DefaultCFoldingStructureProvider.update() new annotation " + newAnnotation); //$NON-NLS-1$
+@@ -1167,6 +1194,11 @@ public class DefaultCFoldingStructureProvider implements ICFoldingStructureProvi
+ 		if (DEBUG)
+ 			System.out.println("DefaultCFoldingStructureProvider.update() " + removals.length + " deleted, " //$NON-NLS-1$//$NON-NLS-2$
+ 					+ additions.size() + " added, " + changes.length + " changed"); //$NON-NLS-1$ //$NON-NLS-2$
++		for (CProjectionAnnotation addAnn : additions.keySet()) {
++			if (fCollapsedKeys.contains(getStableKey(addAnn))) {
++				addAnn.markCollapsed();
++			}
++		}
+ 		ctx.getModel().modifyAnnotations(removals, additions, changes);
+ 	}
+ 
+@@ -1302,10 +1334,10 @@ public class DefaultCFoldingStructureProvider implements ICFoldingStructureProvi
+ 				Position position = model.getPosition(cAnnotation);
+ 				assert position != null;
+ 				if (include || position.length < 5) {
+-					List<Tuple> list = map.get(cAnnotation.getElement());
++					List<Tuple> list = map.get(getStableKey(cAnnotation));
+ 					if (list == null) {
+ 						list = new ArrayList<>(2);
+-						map.put(cAnnotation.getElement(), list);
++						map.put(getStableKey(cAnnotation), list);
+ 					}
+ 					list.add(new Tuple(cAnnotation, position));
+ 				}

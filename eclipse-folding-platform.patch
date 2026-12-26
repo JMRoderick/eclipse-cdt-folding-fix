@@ -1,0 +1,220 @@
+diff --git a/bundles/org.eclipse.jface.text/META-INF/MANIFEST.MF b/bundles/org.eclipse.jface.text/META-INF/MANIFEST.MF
+index 9b22f162..067a096a 100644
+--- a/bundles/org.eclipse.jface.text/META-INF/MANIFEST.MF
++++ b/bundles/org.eclipse.jface.text/META-INF/MANIFEST.MF
+@@ -2,7 +2,7 @@ Manifest-Version: 1.0
+ Bundle-ManifestVersion: 2
+ Bundle-Name: %pluginName
+ Bundle-SymbolicName: org.eclipse.jface.text
+-Bundle-Version: 3.29.0.qualifier
++Bundle-Version: 3.32.7.qualifier
+ Bundle-Vendor: %providerName
+ Bundle-Localization: plugin
+ Export-Package: 
+diff --git a/bundles/org.eclipse.jface.text/projection/org/eclipse/jface/text/source/projection/ProjectionAnnotationModel.java b/bundles/org.eclipse.jface.text/projection/org/eclipse/jface/text/source/projection/ProjectionAnnotationModel.java
+index 0354964e..1f256b65 100644
+--- a/bundles/org.eclipse.jface.text/projection/org/eclipse/jface/text/source/projection/ProjectionAnnotationModel.java
++++ b/bundles/org.eclipse.jface.text/projection/org/eclipse/jface/text/source/projection/ProjectionAnnotationModel.java
+@@ -34,6 +34,8 @@ import org.eclipse.jface.text.source.AnnotationModel;
+  */
+ public class ProjectionAnnotationModel extends AnnotationModel {
+ 
++	public volatile boolean fAllowExpand= false;
++
+ 
+ 	/**
+ 	 * Creates a new, empty projection annotation model.
+@@ -65,6 +67,7 @@ public class ProjectionAnnotationModel extends AnnotationModel {
+ 	public void expand(Annotation annotation) {
+ 		if (annotation instanceof ProjectionAnnotation projection) {
+ 			if (projection.isCollapsed()) {
++				fAllowExpand= true;
+ 				projection.markExpanded();
+ 				modifyAnnotation(projection, true);
+ 			}
+@@ -80,6 +83,7 @@ public class ProjectionAnnotationModel extends AnnotationModel {
+ 	public void toggleExpansionState(Annotation annotation) {
+ 		if (annotation instanceof ProjectionAnnotation projection) {
+ 			if (projection.isCollapsed()) {
++				fAllowExpand= true;
+ 				projection.markExpanded();
+ 			} else {
+ 				projection.markCollapsed();
+@@ -165,6 +169,7 @@ public class ProjectionAnnotationModel extends AnnotationModel {
+ 		}
+ 
+ 		if (expanding && fireModelChanged) {
++			fAllowExpand= true;
+ 			fireModelChanged();
+ 		}
+ 
+@@ -179,6 +184,7 @@ public class ProjectionAnnotationModel extends AnnotationModel {
+ 	 * @param modifications the list of modified annotations
+ 	 */
+ 	public void modifyAnnotations(Annotation[] deletions, Map<? extends Annotation, ? extends Position> additions, Annotation[] modifications) {
++		fAllowExpand= false;
+ 		try {
+ 			replaceAnnotations(deletions, additions, false);
+ 			if (modifications != null) {
+diff --git a/bundles/org.eclipse.jface.text/projection/org/eclipse/jface/text/source/projection/ProjectionViewer.java b/bundles/org.eclipse.jface.text/projection/org/eclipse/jface/text/source/projection/ProjectionViewer.java
+index 34893d66..dfa8050a 100644
+--- a/bundles/org.eclipse.jface.text/projection/org/eclipse/jface/text/source/projection/ProjectionViewer.java
++++ b/bundles/org.eclipse.jface.text/projection/org/eclipse/jface/text/source/projection/ProjectionViewer.java
+@@ -1181,6 +1181,21 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
+ 	 * @param event the annotation model event or <code>null</code>
+ 	 * @exception BadLocationException in case the annotation model event is no longer in synchronization with the document
+ 	 */
++	private final java.util.Set<String> fCollapsedLines= new java.util.HashSet<>();
++
++	private String getFirstLineTrimmed(Position p) {
++		IDocument doc= getDocument();
++		if (doc == null || p == null || p.getOffset() < 0 || p.getOffset() >= doc.getLength()) return null;
++		try {
++			int line= doc.getLineOfOffset(p.getOffset());
++			IRegion info= doc.getLineInformation(line);
++			String s= doc.get(info.getOffset(), info.getLength()).trim();
++			return s.isEmpty() ? null : s;
++		} catch (BadLocationException e) {
++			return null;
++		}
++	}
++
+ 	private void catchupWithProjectionAnnotationModel(AnnotationModelEvent event) throws BadLocationException {
+ 
+ 		if (event == null || !isVisibleMasterDocumentSameAsDocument()) {
+@@ -1213,10 +1228,47 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
+ 			boolean isRedrawing= redraws();
+ 			int topIndex= isRedrawing ? getTopIndex() : -1;
+ 
++			java.util.Set<Annotation> skipExpandOnDelete= new java.util.HashSet<>();
++			if (removedAnnotations != null && addedAnnotations != null && removedAnnotations.length > 0 && addedAnnotations.length > 0) {
++				java.util.List<ProjectionAnnotation> remList= new java.util.ArrayList<>();
++				for (Annotation r : removedAnnotations) {
++					if (r instanceof ProjectionAnnotation rp && event.getPositionOfRemovedAnnotation(rp) != null) remList.add(rp);
++				}
++				java.util.List<ProjectionAnnotation> addList= new java.util.ArrayList<>();
++				for (Annotation a : addedAnnotations) {
++					if (a instanceof ProjectionAnnotation ap && fProjectionAnnotationModel.getPosition(ap) != null) addList.add(ap);
++				}
++				remList.sort(java.util.Comparator.comparingInt(r -> event.getPositionOfRemovedAnnotation(r).getOffset()));
++				addList.sort(java.util.Comparator.comparingInt(a -> fProjectionAnnotationModel.getPosition(a).getOffset()));
++				int jStart= 0;
++				for (ProjectionAnnotation rp : remList) {
++					Position rPos= event.getPositionOfRemovedAnnotation(rp);
++					int bestIdx= -1;
++					int bestDiff= Integer.MAX_VALUE;
++					for (int j= jStart; j < addList.size(); j++) {
++						Position aPos= fProjectionAnnotationModel.getPosition(addList.get(j));
++						if (Math.abs(aPos.getLength() - rPos.getLength()) <= 16) {
++							int diff= Math.abs(aPos.getOffset() - rPos.getOffset());
++							if (diff < bestDiff && diff <= 2000) {
++								bestDiff= diff;
++								bestIdx= j;
++							}
++						}
++					}
++					if (bestIdx >= 0) {
++						if (rp.isCollapsed()) {
++							addList.get(bestIdx).markCollapsed();
++							skipExpandOnDelete.add(rp);
++						}
++						jStart= bestIdx + 1;
++					}
++				}
++			}
+ 			processDeletions(event, removedAnnotations, true);
+ 			List<Position> coverage= new ArrayList<>();
+-			processChanges(addedAnnotations, true, coverage);
+-			processChanges(changedAnnotation, true, coverage);
++			processChanges(addedAnnotations, true, coverage, true);
++			processChanges(changedAnnotation, true, coverage, false);
++			if (fProjectionAnnotationModel != null) fProjectionAnnotationModel.fAllowExpand= false;
+ 
+ 			ProjectionCommandQueue commandQueue= fCommandQueue;
+ 			fCommandQueue= null;
+@@ -1404,7 +1456,7 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
+ 		return null;
+ 	}
+ 
+-	private void processChanges(Annotation[] annotations, boolean fireRedraw, List<Position> coverage) throws BadLocationException {
++	private void processChanges(Annotation[] annotations, boolean fireRedraw, List<Position> coverage, boolean isAdd) throws BadLocationException {
+ 		for (Annotation a : annotations) {
+ 			ProjectionAnnotation annotation = (ProjectionAnnotation) a;
+ 			Position position= fProjectionAnnotationModel.getPosition(annotation);
+@@ -1415,6 +1467,8 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
+ 
+ 			if (!covers(coverage, position)) {
+ 				if (annotation.isCollapsed()) {
++					String hdr= getFirstLineTrimmed(position);
++					if (hdr != null) fCollapsedLines.add(hdr);
+ 					coverage.add(position);
+ 					IRegion[] regions= computeCollapsedRegions(position);
+ 					if (regions != null) {
+@@ -1422,7 +1476,9 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
+ 							collapse(region.getOffset(), region.getLength(), fireRedraw, false);
+ 						}
+ 					}
+-				} else {
++				} else if (!isAdd && fProjectionAnnotationModel != null && fProjectionAnnotationModel.fAllowExpand) {
++					String hdr= getFirstLineTrimmed(position);
++					if (hdr != null) fCollapsedLines.remove(hdr);
+ 					expand(position.getOffset(), position.getLength(), fireRedraw, false);
+ 				}
+ 			}
+@@ -1593,14 +1649,6 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
+ 					if (e.getLength() == 0 && replaceLength != 0) {
+ 						fProjectionAnnotationModel.expandAll(e.getMasterOffset(), e.getMasterLength());
+ 					}
+-				} else if (master != null && (replaceLength > 0 || fDeletedLines > 1)) {
+-					try {
+-						int numberOfLines= e.getDocument().getNumberOfLines(e.getOffset(), replaceLength);
+-						if (numberOfLines > 1 || fDeletedLines > 1) {
+-							fProjectionAnnotationModel.expandAll(master.getOffset(), replaceLength);
+-						}
+-					} catch (BadLocationException x) {
+-					}
+ 				}
+ 
+ 			} finally {
+diff --git a/bundles/org.eclipse.text/META-INF/MANIFEST.MF b/bundles/org.eclipse.text/META-INF/MANIFEST.MF
+index a247d39b..4d62d36a 100644
+--- a/bundles/org.eclipse.text/META-INF/MANIFEST.MF
++++ b/bundles/org.eclipse.text/META-INF/MANIFEST.MF
+@@ -2,7 +2,7 @@ Manifest-Version: 1.0
+ Bundle-ManifestVersion: 2
+ Bundle-Name: %pluginName
+ Bundle-SymbolicName: org.eclipse.text
+-Bundle-Version: 3.14.500.qualifier
++Bundle-Version: 3.14.901.qualifier
+ Bundle-Vendor: %providerName
+ Bundle-Localization: plugin
+ Export-Package: 
+diff --git a/bundles/org.eclipse.text/projection/org/eclipse/jface/text/projection/ProjectionDocument.java b/bundles/org.eclipse.text/projection/org/eclipse/jface/text/projection/ProjectionDocument.java
+index bcb09d13..0915b3bf 100644
+--- a/bundles/org.eclipse.text/projection/org/eclipse/jface/text/projection/ProjectionDocument.java
++++ b/bundles/org.eclipse.text/projection/org/eclipse/jface/text/projection/ProjectionDocument.java
+@@ -708,8 +708,23 @@ public class ProjectionDocument extends AbstractDocument {
+ 	 * @return <code>true</code> if masterEvent affects this projection document
+ 	 * @throws BadLocationException in case the master event is not valid
+ 	 */
++	private boolean strictlyOverlapsHiddenFragment(DocumentEvent masterEvent) {
++		int editLen = masterEvent.getLength();
++		if (editLen <= 0) return false;
++		int editStart = masterEvent.getOffset();
++		int editEnd = editStart + editLen;
++		for (Position p : getFragments()) {
++			int fragStart = p.getOffset();
++			int fragEnd = fragStart + p.getLength();
++			if (editStart >= fragStart && editEnd <= fragEnd) {
++				return false; // Edit is completely inside visible text!
++			}
++		}
++		return true;
++	}
++
+ 	protected final boolean adaptProjectionToMasterChange(DocumentEvent masterEvent) throws BadLocationException {
+-		if (!isUpdating() && fFragmentsUpdater.affectsPositions(masterEvent) || fIsAutoExpanding && masterEvent.getLength() > 0) {
++		if (!isUpdating() && strictlyOverlapsHiddenFragment(masterEvent)) {
+ 
+ 			addMasterDocumentRange(masterEvent.getOffset(), masterEvent.getLength(), masterEvent);
+ 			return true;
