@@ -17,3 +17,8 @@ Clone the matching Eclipse source tags (`R4_38` for `eclipse.platform.ui` and `C
 ```bash
 git -C /path/to/eclipse.platform.ui apply /path/to/eclipse-folding-platform.patch
 git -C /path/to/cdt apply /path/to/eclipse-folding-cdt.patch
+
+## Disclaimer & License
+These patches are provided **"AS IS"**, without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and noninfringement. In no event shall the authors or contributors be liable for any claim, damages, data loss, or other liability arising from applying, building, or using these modifications with Eclipse IDE. Back up your Eclipse installation and workspace before modifying or replacing core plugins.
+
+Distributed under the terms of the [Eclipse Public License 2.0 (EPL-2.0)](https://eclipse.org "Eclipse Public License 2.0"), matching the upstream Eclipse Platform and CDT projects.
