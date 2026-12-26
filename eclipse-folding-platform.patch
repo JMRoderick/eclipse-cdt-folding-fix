@@ -7,7 +7,7 @@ index 9b22f162..067a096a 100644
  Bundle-Name: %pluginName
  Bundle-SymbolicName: org.eclipse.jface.text
 -Bundle-Version: 3.29.0.qualifier
-+Bundle-Version: 3.32.7.qualifier
++Bundle-Version: 3.32.1.qualifier
  Bundle-Vendor: %providerName
  Bundle-Localization: plugin
  Export-Package: 
