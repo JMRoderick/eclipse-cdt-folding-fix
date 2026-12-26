@@ -16,6 +16,19 @@ Patches for **Eclipse Platform (`4.38` / `R4_38`)** and **Eclipse CDT (`12.3.0` 
 * **Editor Target:** Designed for CDT's classic **C/C++ Editor** (`org.eclipse.cdt.ui`). Files opened in the Generic Text Editor (LSP/`clangd`) use a separate folding provider.
 * **Version Qualifiers:** The patches bump bundle micro-versions (`org.eclipse.text` -> `3.14.901`, `org.eclipse.jface.text` -> `3.32.1`, `org.eclipse.cdt.ui` -> `9.1.1`) so Equinox P2 recognizes them as upgrades over `4.38` / `12.3.0`.
 
+## Call-Site & Impact Audit
+A codebase-wide caller audit across `eclipse.platform.ui` and `cdt` confirmed that all modifications are confined to internal implementation methods with no public API changes or unintended side effects:
+
+1. **`ProjectionAnnotationModel` & `ProjectionViewer` (`expandAll` / `modifyAnnotations`):**
+   * User-initiated expand actions—gutter `+` clicks, keyboard expand (`Ctrl+Numpad_Add`), `Ctrl+/` (`Toggle Folding`), navigating to compiler errors/search matches (`exposeModelRange`), and direct edits inside a hidden region (`handleVisibleDocumentChanged`)—all route through `expand()`, `expandAll()`, or `toggleExpansionState()`, which set `fAllowExpand = true` and continue to unfold normally.
+   * Background CDT reconciler updates route exclusively through `modifyAnnotations()`, which sets `fAllowExpand = false` to prevent unintended unfolding during offset shifts.
+2. **`ProjectionViewer` (`catchupWithProjectionAnnotationModel` / `processDeletions` / `processChanges`):**
+   * All three methods are `private` to `ProjectionViewer`; no external classes or subclasses call them directly.
+3. **`ProjectionDocument` (`ChildDocument` & `ProjectionDocumentManager`):**
+   * `ChildDocument` is the only subclass of `ProjectionDocument` in `org.eclipse.text`. The boundary-overlap fix preserves existing public API signatures across both standard code folding and segmented sub-documents.
+4. **`DefaultCFoldingStructureProvider`:**
+   * Confined to the internal `org.eclipse.cdt.internal.ui.text.folding` package implementing `ICFoldingStructureProvider`, with no external callers or extension points affected.
+
 ## Prerequisites
 * **Java 21+** (tested with OpenJDK / Temurin 25)
 * **Apache Maven 3.9+** (Tycho builds automatically from source)
