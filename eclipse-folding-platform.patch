@@ -7,7 +7,7 @@ index 9b22f162..067a096a 100644
  Bundle-Name: %pluginName
  Bundle-SymbolicName: org.eclipse.jface.text
 -Bundle-Version: 3.29.0.qualifier
-+Bundle-Version: 3.32.1.qualifier
++Bundle-Version: 3.32.7.qualifier
  Bundle-Vendor: %providerName
  Bundle-Localization: plugin
  Export-Package: 
@@ -57,10 +57,31 @@ index 0354964e..1f256b65 100644
  			replaceAnnotations(deletions, additions, false);
  			if (modifications != null) {
 diff --git a/bundles/org.eclipse.jface.text/projection/org/eclipse/jface/text/source/projection/ProjectionViewer.java b/bundles/org.eclipse.jface.text/projection/org/eclipse/jface/text/source/projection/ProjectionViewer.java
-index 34893d66..dfa8050a 100644
+index 34893d66..e72433f3 100644
 --- a/bundles/org.eclipse.jface.text/projection/org/eclipse/jface/text/source/projection/ProjectionViewer.java
 +++ b/bundles/org.eclipse.jface.text/projection/org/eclipse/jface/text/source/projection/ProjectionViewer.java
-@@ -1181,6 +1181,21 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
+@@ -286,9 +286,20 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
+ 	 * document changes and ensures that the collapsed region after the visible region is recreated
+ 	 * appropriately.
+ 	 */
++		private void redrawVerticalRuler() {
++		org.eclipse.jface.text.source.IVerticalRuler ruler= getVerticalRuler();
++		if (ruler != null) {
++			org.eclipse.swt.widgets.Control c= ruler.getControl();
++			if (c != null && !c.isDisposed()) {
++				c.redraw();
++			}
++		}
++	}
++
+ 	private final class UpdateDocumentListener implements IDocumentListener {
+ 		@Override
+ 		public void documentChanged(DocumentEvent event) {
++			redrawVerticalRuler();
+ 			if (fConfiguredVisibleRegion == null) {
+ 				return;
+ 			}
+@@ -1181,6 +1192,21 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
  	 * @param event the annotation model event or <code>null</code>
  	 * @exception BadLocationException in case the annotation model event is no longer in synchronization with the document
  	 */
@@ -82,7 +103,7 @@ index 34893d66..dfa8050a 100644
  	private void catchupWithProjectionAnnotationModel(AnnotationModelEvent event) throws BadLocationException {
  
  		if (event == null || !isVisibleMasterDocumentSameAsDocument()) {
-@@ -1213,10 +1228,47 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
+@@ -1213,10 +1239,48 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
  			boolean isRedrawing= redraws();
  			int topIndex= isRedrawing ? getTopIndex() : -1;
  
@@ -129,10 +150,11 @@ index 34893d66..dfa8050a 100644
 +			processChanges(addedAnnotations, true, coverage, true);
 +			processChanges(changedAnnotation, true, coverage, false);
 +			if (fProjectionAnnotationModel != null) fProjectionAnnotationModel.fAllowExpand= false;
++			redrawVerticalRuler();
  
  			ProjectionCommandQueue commandQueue= fCommandQueue;
  			fCommandQueue= null;
-@@ -1404,7 +1456,7 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
+@@ -1404,7 +1468,7 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
  		return null;
  	}
  
@@ -141,7 +163,7 @@ index 34893d66..dfa8050a 100644
  		for (Annotation a : annotations) {
  			ProjectionAnnotation annotation = (ProjectionAnnotation) a;
  			Position position= fProjectionAnnotationModel.getPosition(annotation);
-@@ -1415,6 +1467,8 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
+@@ -1415,6 +1479,8 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
  
  			if (!covers(coverage, position)) {
  				if (annotation.isCollapsed()) {
@@ -150,7 +172,7 @@ index 34893d66..dfa8050a 100644
  					coverage.add(position);
  					IRegion[] regions= computeCollapsedRegions(position);
  					if (regions != null) {
-@@ -1422,7 +1476,9 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
+@@ -1422,7 +1488,9 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
  							collapse(region.getOffset(), region.getLength(), fireRedraw, false);
  						}
  					}
@@ -161,7 +183,7 @@ index 34893d66..dfa8050a 100644
  					expand(position.getOffset(), position.getLength(), fireRedraw, false);
  				}
  			}
-@@ -1593,14 +1649,6 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
+@@ -1593,14 +1661,6 @@ public class ProjectionViewer extends SourceViewer implements ITextViewerExtensi
  					if (e.getLength() == 0 && replaceLength != 0) {
  						fProjectionAnnotationModel.expandAll(e.getMasterOffset(), e.getMasterLength());
  					}

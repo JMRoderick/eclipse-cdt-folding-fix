@@ -6,6 +6,7 @@ Patches for **Eclipse Platform (`4.38` / `R4_38`)** and **Eclipse CDT (`12.3.0` 
 1. **Deleting blank lines above folded functions (`Backspace`):** Prevents `ProjectionDocument` from treating a deletion immediately above a collapsed function as overlapping its hidden region.
 2. **Inserting newlines or shifting offsets (`Enter` / `Backspace`):** Stops `ProjectionViewer` and `ProjectionAnnotationModel` from calling `expand()` on surrounding blocks during background reconciler offset shifts, while keeping manual gutter clicks (`+`) and `Ctrl+/` (`Toggle Folding`) working.
 3. **Incomplete syntax mid-edit (unclosed `{` braces):** Pauses `DefaultCFoldingStructureProvider` updates while `fAST == null` or syntax errors exist, preserving active folds until valid syntax is restored.
+4. **Stale gutter `+`/`-` folding icons when inserting or editing lines:** Forces `ProjectionViewer` to redraw the vertical ruler on `UpdateDocumentListener.documentChanged()` and after `catchupWithProjectionAnnotationModel()` so gutter folding markers stay aligned with shifted line numbers immediately without requiring a scroll event.
 
 ## Included Files
 * `eclipse-folding-platform.patch` — Modifies `ProjectionDocument.java` (`org.eclipse.text`), `ProjectionViewer.java`, and `ProjectionAnnotationModel.java` (`org.eclipse.jface.text`).
@@ -14,7 +15,7 @@ Patches for **Eclipse Platform (`4.38` / `R4_38`)** and **Eclipse CDT (`12.3.0` 
 
 ## Scope & Caveats
 * **Editor Target:** Designed for CDT's classic **C/C++ Editor** (`org.eclipse.cdt.ui`). Files opened in the Generic Text Editor (LSP/`clangd`) use a separate folding provider.
-* **Version Qualifiers:** The patches bump bundle micro-versions (`org.eclipse.text` -> `3.14.901`, `org.eclipse.jface.text` -> `3.32.1`, `org.eclipse.cdt.ui` -> `9.1.1`) so Equinox P2 recognizes them as upgrades over `4.38` / `12.3.0`.
+* **Version Qualifiers:** The patches bump bundle micro-versions (`org.eclipse.text` -> `3.14.901`, `org.eclipse.jface.text` -> `3.32.7`, `org.eclipse.cdt.ui` -> `9.1.1`) so Equinox P2 recognizes them as upgrades over `4.38` / `12.3.0`.
 
 ## Call-Site & Impact Audit
 A codebase-wide caller audit across `eclipse.platform.ui` and `cdt` confirmed that all modifications are confined to internal implementation methods with no public API changes or unintended side effects:
