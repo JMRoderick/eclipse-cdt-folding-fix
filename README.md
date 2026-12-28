@@ -57,13 +57,16 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
 ## Installing into an Existing Eclipse 4.38 Installation
 
 * Close Eclipse completely.
-* Back up your existing Eclipse installation folder.
+* Back up your existing Eclipse installation folder (the folder containing `plugins/` and `configuration/`). To find it automatically:
+  - **Linux / macOS:** `dirname "$(readlink -f "$(which eclipse)")"`
+  - **Windows (PowerShell):** `(Get-Command eclipse.exe).Source | Split-Path`
+  - **Inside Eclipse (Any OS):** Open **Help > About Eclipse IDE > Installation Details > Configuration** and check `eclipse.home.location`.
 * Create a `dropins/folding-fix/plugins` directory inside your Eclipse installation folder.
 * Copy the three built `.jar` files (`org.eclipse.text_*.jar`, `org.eclipse.jface.text_*.jar`, and `org.eclipse.cdt.ui_*.var`) into `dropins/folding-fix/plugins/`.
 * Open `configuration/org.eclipse.equinox.simpleconfigurator/bundles.info` inside your Eclipse folder.
 * Update the `org.eclipse.text`, `org.eclipse.jface.text`, and `org.eclipse.cdt.ui` lines to point to their new version numbers and `dropins/folding-fix/plugins/` paths (removing any duplicate entries for those three bundles):
 
-  **EXAMPLE OF LINE EDITING:**
+  **EXAMPLE OF THE LINE EDITING:**
 
   **Before:**
   ```text
