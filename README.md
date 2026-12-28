@@ -61,7 +61,21 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
 * Create a `dropins/folding-fix/plugins` directory inside your Eclipse installation folder.
 * Copy the three built `.jar` files (`org.eclipse.text_*.jar`, `org.eclipse.jface.text_*.jar`, and `org.eclipse.cdt.ui_*.var`) into `dropins/folding-fix/plugins/`.
 * Open `configuration/org.eclipse.equinox.simpleconfigurator/bundles.info` inside your Eclipse folder.
-* Update the `org.eclipse.text`, `org.eclipse.jface.text`, and `org.eclipse.cdt.ui` lines to point to their new version numbers and `dropins/folding-fix/plugins/` paths.
+* Update the `org.eclipse.text`, `org.eclipse.jface.text`, and `org.eclipse.cdt.ui` lines to point to their new version numbers and `dropins/folding-fix/plugins/` paths (removing any duplicate entries for those three bundles):
+
+  **Before:**
+  ```text
+  org.eclipse.text,3.14.900.v20251117-0654,plugins/org.eclipse.text_3.14.900.v20251117-0654.jar,4,false
+  org.eclipse.jface.text,3.32.0.v20251121-0645,plugins/org.eclipse.jface.text_3.32.0.v20251121-0645.jar,4,false
+  org.eclipse.cdt.ui,9.1.0.202511252200,plugins/org.eclipse.cdt.ui_9.1.0.202511252200.jar,4,false
+  ```
+
+  **After (match the exact timestamp qualifiers on your built `.jar` files):**
+  ```text
+  org.eclipse.text,3.14.901.v20261226-0724,dropins/folding-fix/plugins/org.eclipse.text_3.14.901.v20261226-0724.jar,4,false
+  org.eclipse.jface.text,3.32.7.v20261227-1356,dropins/folding-fix/plugins/org.eclipse.jface.text_3.32.7.v20261227-1356.jar,4,false
+  org.eclipse.cdt.ui,9.1.1.202612271352,dropins/folding-fix/plugins/org.eclipse.cdt.ui_9.1.1.202612271352.jar,4,false
+  ```
 * Delete the cached OSGi runtime folders (`configuration/org.eclipse.osgi`, `configuration/org.eclipse.core.runtime`, and `configuration/org.eclipse.update`).
 * Launch Eclipse once from the terminal using the `-clean` flag (`./eclipse -clean`).
 
