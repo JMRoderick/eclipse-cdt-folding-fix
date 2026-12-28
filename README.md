@@ -19,19 +19,6 @@ Patches for **Eclipse Platform (`4.38` / `R4_38`)** and **Eclipse CDT (`12.3.0` 
 * **Editor Target:** Designed for CDT's classic **C/C++ Editor** (`org.eclipse.cdt.ui`). Files opened in the Generic Text Editor (LSP/`clangd`) use a separate folding provider.
 * **Version Qualifiers:** The patches bump bundle micro-versions (`org.eclipse.text` -> `3.14.901`, `org.eclipse.jface.text` -> `3.32.7`, `org.eclipse.cdt.ui` -> `9.1.1`) so Equinox P2 recognizes them as upgrades over `4.38` / `12.3.0`.
 
-## Call-Site & Impact Audit
-A codebase-wide caller audit across `eclipse.platform.ui` and `cdt` confirmed that all modifications are confined to internal implementation methods with no public API changes or unintended side effects:
-
-1. **`ProjectionAnnotationModel` & `ProjectionViewer` (`expandAll` / `modifyAnnotations`):**
-   * User-initiated expand actions—gutter `+` clicks, keyboard expand (`Ctrl+Numpad_Add`), `Ctrl+/` (`Toggle Folding`), navigating to compiler errors/search matches (`exposeModelRange`), and direct edits inside a hidden region (`handleVisibleDocumentChanged`)—all route through `expand()`, `expandAll()`, or `toggleExpansionState()`, which set `fAllowExpand = true` and continue to unfold normally.
-   * Background CDT reconciler updates route exclusively through `modifyAnnotations()`, which sets `fAllowExpand = false` to prevent unintended unfolding during offset shifts.
-2. **`ProjectionViewer` (`catchupWithProjectionAnnotationModel` / `processDeletions` / `processChanges`):**
-   * All three methods are `private` to `ProjectionViewer`; no external classes or subclasses call them directly.
-3. **`ProjectionDocument` (`ChildDocument` & `ProjectionDocumentManager`):**
-   * `ChildDocument` is the only subclass of `ProjectionDocument` in `org.eclipse.text`. The boundary-overlap fix preserves existing public API signatures across both standard code folding and segmented sub-documents.
-4. **`DefaultCFoldingStructureProvider`:**
-   * Confined to the internal `org.eclipse.cdt.internal.ui.text.folding` package implementing `ICFoldingStructureProvider`, with no external callers or extension points affected.
-
 ## Prerequisites
 * **Java 21+** (tested with OpenJDK / Temurin 25)
 * **Apache Maven 3.9+** (Tycho builds automatically from source)
@@ -57,6 +44,9 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
 ## Installing into an Existing Eclipse 4.38 Installation
 
 * Close Eclipse completely.
+* **Before Installing (Record Your Starting State):**
+  - Open **Help > About Eclipse IDE > Installation Details > Installation History** inside Eclipse and record the timestamp of your current configuration so you know which entry to revert to later.
+  - Back up your entire Eclipse installation folder (or at a minimum, back up `configuration/org.eclipse.equinox.simpleconfigurator/bundles.info`) before making any changes.
 * Back up your existing Eclipse installation folder (the folder containing `plugins/` and `configuration/`) and record your current configuration before making changes:
   - **Inside Eclipse (Any OS):** Open **Help > About Eclipse IDE > Installation Details > Installation History** and note the timestamp of your current configuration so you know exactly which one to revert to later.
   - **Linux / macOS folder lookup:** `dirname "$(readlink -f "$(which eclipse)")"`
@@ -91,8 +81,25 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
 
 ## Reverting to Stock Eclipse
 
-* **If installed via `dropins/`` (the steps above):** Delete `<eclipse-install-dir>/dropins/folding-fix/`, restore your backed-up `bundles.info` (and original `.jar` files), delete the three cached OSGi folders, then launch `./eclipse -clean`.
-* **If installed via Equinox P2:** Open **Help > Installation Details > Installation History**, select the configuration timestamp you recorded before installing, and click **Revert**.
+* Close Eclipse completely.
+* Delete `<eclipse-install-dir>/dropins/folding-fix/`.
+* Restore your backed-up `<eclipse-install-dir>/configuration/org.eclipse.equinox.simpleconfigurator/bundles.info` file (or restore your full Eclipse folder backup).
+* Delete the three cached OSGi runtime folders (`<eclipse-install-dir>/configuration/org.eclipse.osgi`, `org.eclipse.core.runtime`, and `org.eclipse.update`).
+* Launch Eclipse once with the `-clean` flag (`./eclipse -clean`).
+* *(Optional — if installed via Equinox P2 instead of `dropins/`)*: Open **Help > Installation Details > Installation History**, select the configuration timestamp recorded in **Before Installing**, and click **Revert**.
+
+## Call-Site & Impact Audit
+A codebase-wide caller audit across `eclipse.platform.ui` and `cdt` confirmed that all modifications are confined to internal implementation methods with no public API changes or unintended side effects:
+
+1. **`ProjectionAnnotationModel` & `ProjectionViewer` (`expandAll` / `modifyAnnotations`):**
+   * User-initiated expand actions—gutter `+` clicks, keyboard expand (`Ctrl+Numpad_Add`), `Ctrl+/` (`Toggle Folding`), navigating to compiler errors/search matches (`exposeModelRange`), and direct edits inside a hidden region (`handleVisibleDocumentChanged`)—all route through `expand()`, `expandAll()`, or `toggleExpansionState()`, which set `fAllowExpand = true` and continue to unfold normally.
+   * Background CDT reconciler updates route exclusively through `modifyAnnotations()`, which sets `fAllowExpand = false` to prevent unintended unfolding during offset shifts.
+2. **`ProjectionViewer` (`catchupWithProjectionAnnotationModel` / `processDeletions` / `processChanges`):**
+   * All three methods are `private` to `ProjectionViewer`; no external classes or subclasses call them directly.
+3. **`ProjectionDocument` (`ChildDocument` & `ProjectionDocumentManager`):**
+   * `ChildDocument` is the only subclass of `ProjectionDocument` in `org.eclipse.text`. The boundary-overlap fix preserves existing public API signatures across both standard code folding and segmented sub-documents.
+4. **`DefaultCFoldingStructureProvider`:**
+   * Confined to the internal `org.eclipse.cdt.internal.ui.text.folding` package implementing `ICFoldingStructureProvider`, with no external callers or extension points affected.
 
 ## Disclaimer & License
 I used an AI and about 36 hours to trace this bug down. It works on my machine, but we will need some guinea pigs to test if this patch is stable on other machines.
