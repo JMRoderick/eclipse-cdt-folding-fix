@@ -16,20 +16,20 @@ Patches for **Eclipse Platform (`4.38` / `R4_38`)** and **Eclipse CDT (`12.3.0` 
 * `LICENSE` — Full text of the Eclipse Public License 2.0 (EPL-2.0).
 
 ## Scope & Caveats
+
 * **Editor Target:** Designed for CDT's classic **C/C++ Editor** (`org.eclipse.cdt.ui`). Files opened in the Generic Text Editor (LSP/`clangd`) use a separate folding provider.
-* **Version Qualifiers:** The patches bump bundle micro-versions (`org.eclipse.text` -> `3.14.901`, `org.eclipse.jface.text` -> `3.32.7`, `org.eclipse.cdt.ui` -> `9.1.1`) so Equinox P2 recognizes them as upgrades over `4.38` / `12.3.0`.
+* **Version Qualifiers:** The patches bump bundle micro-versions (`org.eclipse.text` -> `3.14.901`, `org.eclipse.jface.text` -> `3.32.7`, `org.eclipse.cdt.ui` -> `9.1.1`) so Equinox P2 recognizes them as upgrades over m4.38` / `12.3.0`.
+  - **What a bundle is:** In Eclipse, a "bundle" is a modular `.jar` plugin file that packages compiled Java classes and a `MANIFEST.MF` metadata file.
+  - **What Equinox P2 is:** Equinox P2 (*Provisioning Platform*) is Eclipse's built-in package and update manager that resolves version numbers and installs plugins.
 
 ## Before You Start (Back Up Your Eclipse Installation)
 
-* **Before Installing (Record Your Starting State):**
-  - Open **Help > About Eclipse IDE > Installation Details > Installation History** inside Eclipse and record the timestamp of your current configuration so you know which entry to revert to later.
-  - Back up your entire Eclipse installation folder (or at a minimum, back up `configuration/org.eclipse.equinox.simpleconfigurator/bundles.info`) before making any changes.
-* Close Eclipse completely.
-* Back up your existing Eclipse installation folder (the folder containing `plugins/` and `configuration/`) and record your current configuration before making changes:
-  - **Inside Eclipse (Any OS):** Open **Help > About Eclipse IDE > Installation Details > Installation History** and note the timestamp of your current configuration so you know exactly which one to revert to later.
+* **Find your Eclipse installation folder (`<eclipse-install-dir>`):** This is the folder containing `<eclipse-install-dir>/plugins/` and `<eclipse-install-dir>/configuration/`.
   - **Linux / macOS folder lookup:** `dirname "$(readlink -f "$(which eclipse)")"`
   - **Windows (PowerShell) folder lookup:** `(Get-Command eclipse.exe).Source | Split-Path`
-  - **Inside Eclipse folder lookup:** Open **Help > About Eclipse IDE Installation Details > Configuration** and check `eclipse.home.location`.
+  - **Inside Eclipse (Any OS);** Open **Help > About Eclipse IDE Installation Details > Configuration** and check `eclipse.home.location`.
+* **Back up your Eclipse installation:** Copy the entire `<eclipse-install-dir>` folder (or at a minimum, back up `<eclipse-install-dir>/configuration/org.eclipse.equinox.simpleconfigurator/bundles.info`) before making any changes.
+* **Record your starting configuration:** Inside Eclipse, open **Help > About Eclipse IDE Installation Details > Installation History** and note the timestamp of your current configuration so you know exactly which one to revert to later.
 
 ## Prerequisites
 * **Java 21+** (tested with OpenJDK / Temurin 25)
@@ -56,10 +56,10 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
 ## Installing into an Existing Eclipse 4.38 Installation
 
 * Close Eclipse completely before modifying any files.
-* Create a `dropins/folding-fix/plugins` directory inside your Eclipse installation folder.
-* Copy the three built `.jar` files (`org.eclipse.text_*.jar`, `org.eclipse.jface.text_*.jar`, and `org.eclipse.cdt.ui_*.jar`) into `dropins/folding-fix/plugins/`.
-* Open `configuration/org.eclipse.equinox.simpleconfigurator/bundles.info` inside your Eclipse folder.
-* Update the `org.eclipse.text`, `org.eclipse.jface.text`, and `org.eclipse.cdt.ui` lines to point to their new version numbers and `dropins/folding-fix/plugins/` paths (removing any duplicate entries for those three bundles):
+* Create a `<eclipse-install-dir>/dropins/folding-fix/plugins` directory inside your Eclipse installation folder.
+* Copy the three built `.jar` files (`org.eclipse.text_*.jar`, `org.eclipse.jface.text_*.jar`, and `org.eclipse.cdt.ui_*.jar`) into `<eclipse-install-dir>/dropins/folding-fix/plugins/`.
+* Open `<eclipse-install-dir>/configuration/org.eclipse.equinox.simpleconfigurator/bundles.info` inside your Eclipse folder.
+* Update the `org.eclipse.text`, `org.eclipse.jface.text`, and `org.eclipse.cdt.ui` lines to point to their new version numbers and `<eclipse-install-dir>/dropins/folding-fix/plugins/` paths (removing any duplicate entries for those three bundles):
 
   **EXAMPLE OF THE LINE EDITING:**
 
@@ -81,16 +81,16 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
   - `<eclipse-install-dir>/configuration/org.eclipse.osgi`
   - `<eclipse-install-dir>/configuration/org.eclipse.core.runtime`
   - `<eclipse-install-dir>/configuration/org.eclipse.update`
-* Launch Eclipse once from the terminal using the `-clean` flag (`./eclipse -clean`).
+* Launch Eclipse once from the terminal using the `-clean` flag (`<eclipse-install-dir>/eclipse -clean`).
 
 ## Reverting to Stock Eclipse
 
 * Close Eclipse completely.
 * Delete `<eclipse-install-dir>/dropins/folding-fix/`.
 * Restore your backed-up `<eclipse-install-dir>/configuration/org.eclipse.equinox.simpleconfigurator/bundles.info` file (or restore your full Eclipse folder backup).
-* Delete the three cached OSGi runtime folders (`<eclipse-install-dir>/configuration/org.eclipse.osgi`, `org.eclipse.core.runtime`, and `org.eclipse.update`).
-* Launch Eclipse once with the `-clean` flag (`./eclipse -clean`).
-* *(Optional — if installed via Equinox P2 instead of `dropins/`)*: Open **Help > Installation Details > Installation History**, select the configuration timestamp recorded in **Before Installing**, and click **Revert**.
+* Delete the three cached OSGi runtime folders (`<eclipse-install-dir>/configuration/org.eclipse.osgi`, `<eclipse-install-dir>/configuration/org.eclipse.core.runtime`, and `<eclipse-install-dir>/configuration/org.eclipse.update`).
+* Launch Eclipse once with the `-clean` flag (`<eclipse-install-dir>/eclipse -clean`).
+* *(Optional — if installed via Equinox P2 instead of `<eclipse-install-dir>/dropins/`)*: Open **Help > Installation Details > Installation History**, select the configuration timestamp recorded in **Before Installing**, and click **Revert**.
 
 ## Call-Site & Impact Audit
 A codebase-wide caller audit across `eclipse.platform.ui` and `cdt` confirmed that all modifications are confined to internal implementation methods with no public API changes or unintended side effects:
