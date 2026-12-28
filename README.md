@@ -43,10 +43,10 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
 
 ## Installing into an Existing Eclipse 4.38 Installation
 
-* Close Eclipse completely.
 * **Before Installing (Record Your Starting State):**
   - Open **Help > About Eclipse IDE > Installation Details > Installation History** inside Eclipse and record the timestamp of your current configuration so you know which entry to revert to later.
   - Back up your entire Eclipse installation folder (or at a minimum, back up `configuration/org.eclipse.equinox.simpleconfigurator/bundles.info`) before making any changes.
+* Close Eclipse completely.
 * Back up your existing Eclipse installation folder (the folder containing `plugins/` and `configuration/`) and record your current configuration before making changes:
   - **Inside Eclipse (Any OS):** Open **Help > About Eclipse IDE > Installation Details > Installation History** and note the timestamp of your current configuration so you know exactly which one to revert to later.
   - **Linux / macOS folder lookup:** `dirname "$(readlink -f "$(which eclipse)")"`
