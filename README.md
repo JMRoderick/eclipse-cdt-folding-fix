@@ -70,7 +70,7 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
   org.eclipse.cdt.ui,9.1.0.202511252200,plugins/org.eclipse.cdt.ui_9.1.0.202511252200.jar,4,false
   ```
 
-  **After (match the exact timestamp qualifiers on your built `.jar` files):**
+  **After (EXAMPLE ONLY — do not copy-paste verbatim; replace the `v2026...` timestamp qualifiers with the exact filenames of your three `.jar` files):**
   ```text
   org.eclipse.text,3.14.901.v20261226-0724,dropins/folding-fix/plugins/org.eclipse.text_3.14.901.v20261226-0724.jar,4,false
   org.eclipse.jface.text,3.32.7.v20261227-1356,dropins/folding-fix/plugins/org.eclipse.jface.text_3.32.7.v20261227-1356.jar,4,false
