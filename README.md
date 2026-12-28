@@ -63,6 +63,8 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
 * Open `configuration/org.eclipse.equinox.simpleconfigurator/bundles.info` inside your Eclipse folder.
 * Update the `org.eclipse.text`, `org.eclipse.jface.text`, and `org.eclipse.cdt.ui` lines to point to their new version numbers and `dropins/folding-fix/plugins/` paths (removing any duplicate entries for those three bundles):
 
+  **EXAMPLE OF LINE EDITING:**
+
   **Before:**
   ```text
   org.eclipse.text,3.14.900.v20251117-0654,plugins/org.eclipse.text_3.14.900.v20251117-0654.jar,4,false
@@ -70,7 +72,7 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
   org.eclipse.cdt.ui,9.1.0.202511252200,plugins/org.eclipse.cdt.ui_9.1.0.202511252200.jar,4,false
   ```
 
-  **After (EXAMPLE ONLY — do not copy-paste verbatim; replace the `v2026...` timestamp qualifiers with the exact filenames of your three `.jar` files):**
+  **After:**
   ```text
   org.eclipse.text,3.14.901.v20261226-0724,dropins/folding-fix/plugins/org.eclipse.text_3.14.901.v20261226-0724.jar,4,false
   org.eclipse.jface.text,3.32.7.v20261227-1356,dropins/folding-fix/plugins/org.eclipse.jface.text_3.32.7.v20261227-1356.jar,4,false
