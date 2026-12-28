@@ -37,45 +37,33 @@ A codebase-wide caller audit across `eclipse.platform.ui` and `cdt` confirmed th
 * **Apache Maven 3.9+** (Tycho builds automatically from source)
 
 ## Building from Source
-1. Clone the matching upstream tags:
 
-       git clone --depth 1 --branch R4_38 https://github.com
-       git clone --depth 1 --branch CDT_12_3_0 https://github.com
+These steps compile the three patched Eclipse plugin `.jar` files from source:
 
-2. Apply the patches:
-
-       git -C eclipse.platform.ui apply /path/to/eclipse-folding-platform.patch
-       git -C cdt apply /path/to/eclipse-folding-cdt.patch
-
-3. Build the modified bundles with Maven/Tycho:
-
-       mvn -f eclipse.platform.ui/pom.xml package -pl bundles/org.eclipse.text,bundles/org.eclipse.jface.text -am -DskipTests -Dtycho.apitools.generate.skip=true -Dtycho.baselineReplace=none
-       mvn -f cdt/pom.xml package -pl core/org.eclipse.cdt.ui -am -DskipTests -Dtycho.apitools.generate.skip=true -Dtycho.baselineReplace=none
+* Clone the matching upstream tags:
+  `git clone --depth 1 --branch R4_38 https://github.com/eclipse-platform/eclipse.platform.ui.git`
+  `git clone --depth 1 --branch CDT_12_3_0 https://github.com/eclipse-cdt/cdt.git`
+* Apply both patches:
+  `git -C eclipse.platform.ui apply /path/to/eclipse-folding-platform.patch`
+  `git -C cdt apply /path/to/eclipse-folding-cdt.patch`
+* Build the three `_jar` files with Maven/Tycho (requires a clean git working tree or local commit):
+  `mvn -f eclipse.platform.ui/pom.xml package -pl bundles/org.eclipse.text,bundles/org.eclipse.jface.text -am -DskipTests -Dtycho.apitools.generate.skip=true -Dtycho.baselineReplace=none`
+  `mvn -f cdt/pom.xml package -pl core/org.eclipse.cdt.ui -am -DskipTests -Dtycho.apitools.generate.skip=true -Dtycho.baselineReplace=none`
+* Locate the three compiled `.jar` files in the `target/` directories:
+  - `eclipse.platform.ui/bundles/org.eclipse.text/target/org.eclipse.text-3.14.901*-SNAPSHOT.jar`
+  - `eclipse.platform.ui/bundles/org.eclipse.jface.text/target/org.eclipse.jface.text-3.32.7*-SNAPSHOT.jar`
+  - `cdt/core/org.eclipse.cdt.ui/target/org.eclipse.cdt.ui-9.1.1*-SNAPSHOT.jar`
 
 ## Installing into an Existing Eclipse 4.38 Installation
-*(Close Eclipse before installing.)*
 
-1. **Install `org.eclipse.text` and `org.eclipse.jface.text` via Equinox P2:**
-
-       mkdir -p /tmp/p2-src/plugins
-       cp eclipse.platform.ui/bundles/org.eclipse.text/target/org.eclipse.text-*.jar \
-          eclipse.platform.ui/bundles/org.eclipse.jface.text/target/org.eclipse.jface.text-*.jar \
-          /tmp/p2-src/plugins/
-
-       /path/to/eclipse/eclipse -nosplash --launcher.suppressErrors \
-         -application org.eclipse.equinox.p2.publisher.FeaturesAndBundlesPublisher \
-         -metadataRepository file:/tmp/p2-repo \
-         -artifactRepository file:/tmp/p2-repo \
-         -source /tmp/p2-src -compress -publishArtifacts
-
-       /path/to/eclipse/eclipse -nosplash --launcher.suppressErrors \
-         -application org.eclipse.equinox.p2.director \
-         -repository file:/tmp/p2-repo \
-         -installIU org.eclipse.text,org.eclipse.jface.text
-
-2. **Update `DefaultCFoldingStructureProvider` in `org.eclipse.cdt.ui`:**
-   Because `org.eclipse.cdt.platform.feature.group` pins `org.eclipse.cdt.ui` to an exact qualifier in root EPP packages, back up `/path/to/eclipse/plugins/org.eclipse.cdt.ui_9.1.0.*.jar` and replace `org/eclipse/cdt/internal/ui/text/folding/DefaultCFoldingStructureProvider*.class` inside it with the compiled classes from `cdt/core/org.eclipse.cdt.ui/target/org.eclipse.cdt.ui-9.1.1-SNAPSHOT.jar`.
-3. **Start Eclipse once with `-clean`** to refresh the OSGi class cache.
+* Close Eclipse completely.
+* Back up your existing Eclipse installation folder.
+* Create a `dropins/folding-fix/plugins` directory inside your Eclipse installation folder.
+* Copy the three built `.jar` files (`org.eclipse.text_*.jar`, `org.eclipse.jface.text_*.jar`, and `org.eclipse.cdt.ui_*.var`) into `dropins/folding-fix/plugins/`.
+* Open `configuration/org.eclipse.equinox.simpleconfigurator/bundles.info` inside your Eclipse folder.
+* Update the `org.eclipse.text`, `org.eclipse.jface.text`, and `org.eclipse.cdt.ui` lines to point to their new version numbers and `dropins/folding-fix/plugins/` paths.
+* Delete the cached OSGi runtime folders (`configuration/org.eclipse.osgi`, `configuration/org.eclipse.core.runtime`, and `configuration/org.eclipse.update`).
+* Launch Eclipse once from the terminal using the `-clean` flag (`./eclipse -clean`).
 
 ## Reverting to Stock Eclipse
 * Restore your backed-up `org.eclipse.cdt.ui_9.1.0.*.jar.ORIG` file.
