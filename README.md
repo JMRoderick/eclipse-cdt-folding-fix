@@ -57,10 +57,11 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
 ## Installing into an Existing Eclipse 4.38 Installation
 
 * Close Eclipse completely.
-* Back up your existing Eclipse installation folder (the folder containing `plugins/` and `configuration/`). To find it automatically:
-  - **Linux / macOS:** `dirname "$(readlink -f "$(which eclipse)")"`
-  - **Windows (PowerShell):** `(Get-Command eclipse.exe).Source | Split-Path`
-  - **Inside Eclipse (Any OS):** Open **Help > About Eclipse IDE > Installation Details > Configuration** and check `eclipse.home.location`.
+* Back up your existing Eclipse installation folder (the folder containing `plugins/` and `configuration/`) and record your current configuration before making changes:
+  - **Inside Eclipse (Any OS):** Open **Help > About Eclipse IDE > Installation Details > Installation History** and note the timestamp of your current configuration so you know exactly which one to revert to later.
+  - **Linux / macOS folder lookup:** `dirname "$(readlink -f "$(which eclipse)")"`
+  - **Windows (PowerShell) folder lookup:** `(Get-Command eclipse.exe).Source | Split-Path`
+  - **Inside Eclipse folder lookup:** Open **Help > About Eclipse IDE Installation Details > Configuration** and check `eclipse.home.location`.
 * Create a `dropins/folding-fix/plugins` directory inside your Eclipse installation folder.
 * Copy the three built `.jar` files (`org.eclipse.text_*.jar`, `org.eclipse.jface.text_*.jar`, and `org.eclipse.cdt.ui_*.var`) into `dropins/folding-fix/plugins/`.
 * Open `configuration/org.eclipse.equinox.simpleconfigurator/bundles.info` inside your Eclipse folder.
@@ -89,8 +90,9 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
 * Launch Eclipse once from the terminal using the `-clean` flag (`./eclipse -clean`).
 
 ## Reverting to Stock Eclipse
-* Restore your backed-up `org.eclipse.cdt.ui_9.1.0.*.jar.ORIG` file.
-* In Eclipse, open **Help > Installation Details > Installation History**, select the configuration prior to installing `org.eclipse.text` / `org.eclipse.jface.text`, and click **Revert**.
+
+* **If installed via `dropins/`` (the steps above):** Delete `<eclipse-install-dir>/dropins/folding-fix/`, restore your backed-up `bundles.info` (and original `.jar` files), delete the three cached OSGi folders, then launch `./eclipse -clean`.
+* **If installed via Equinox P2:** Open **Help > Installation Details > Installation History**, select the configuration timestamp you recorded before installing, and click **Revert**.
 
 ## Disclaimer & License
 I used an AI and about 36 hours to trace this bug down. It works on my machine, but we will need some guinea pigs to test if this patch is stable on other machines.
