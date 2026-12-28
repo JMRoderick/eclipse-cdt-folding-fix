@@ -19,6 +19,18 @@ Patches for **Eclipse Platform (`4.38` / `R4_38`)** and **Eclipse CDT (`12.3.0` 
 * **Editor Target:** Designed for CDT's classic **C/C++ Editor** (`org.eclipse.cdt.ui`). Files opened in the Generic Text Editor (LSP/`clangd`) use a separate folding provider.
 * **Version Qualifiers:** The patches bump bundle micro-versions (`org.eclipse.text` -> `3.14.901`, `org.eclipse.jface.text` -> `3.32.7`, `org.eclipse.cdt.ui` -> `9.1.1`) so Equinox P2 recognizes them as upgrades over `4.38` / `12.3.0`.
 
+## Before You Start (Back Up Your Eclipse Installation)
+
+* **Before Installing (Record Your Starting State):**
+  - Open **Help > About Eclipse IDE > Installation Details > Installation History** inside Eclipse and record the timestamp of your current configuration so you know which entry to revert to later.
+  - Back up your entire Eclipse installation folder (or at a minimum, back up `configuration/org.eclipse.equinox.simpleconfigurator/bundles.info`) before making any changes.
+* Close Eclipse completely.
+* Back up your existing Eclipse installation folder (the folder containing `plugins/` and `configuration/`) and record your current configuration before making changes:
+  - **Inside Eclipse (Any OS):** Open **Help > About Eclipse IDE > Installation Details > Installation History** and note the timestamp of your current configuration so you know exactly which one to revert to later.
+  - **Linux / macOS folder lookup:** `dirname "$(readlink -f "$(which eclipse)")"`
+  - **Windows (PowerShell) folder lookup:** `(Get-Command eclipse.exe).Source | Split-Path`
+  - **Inside Eclipse folder lookup:** Open **Help > About Eclipse IDE Installation Details > Configuration** and check `eclipse.home.location`.
+
 ## Prerequisites
 * **Java 21+** (tested with OpenJDK / Temurin 25)
 * **Apache Maven 3.9+** (Tycho builds automatically from source)
@@ -43,15 +55,6 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
 
 ## Installing into an Existing Eclipse 4.38 Installation
 
-* **Before Installing (Record Your Starting State):**
-  - Open **Help > About Eclipse IDE > Installation Details > Installation History** inside Eclipse and record the timestamp of your current configuration so you know which entry to revert to later.
-  - Back up your entire Eclipse installation folder (or at a minimum, back up `configuration/org.eclipse.equinox.simpleconfigurator/bundles.info`) before making any changes.
-* Close Eclipse completely.
-* Back up your existing Eclipse installation folder (the folder containing `plugins/` and `configuration/`) and record your current configuration before making changes:
-  - **Inside Eclipse (Any OS):** Open **Help > About Eclipse IDE > Installation Details > Installation History** and note the timestamp of your current configuration so you know exactly which one to revert to later.
-  - **Linux / macOS folder lookup:** `dirname "$(readlink -f "$(which eclipse)")"`
-  - **Windows (PowerShell) folder lookup:** `(Get-Command eclipse.exe).Source | Split-Path`
-  - **Inside Eclipse folder lookup:** Open **Help > About Eclipse IDE Installation Details > Configuration** and check `eclipse.home.location`.
 * Create a `dropins/folding-fix/plugins` directory inside your Eclipse installation folder.
 * Copy the three built `.jar` files (`org.eclipse.text_*.jar`, `org.eclipse.jface.text_*.jar`, and `org.eclipse.cdt.ui_*.var`) into `dropins/folding-fix/plugins/`.
 * Open `configuration/org.eclipse.equinox.simpleconfigurator/bundles.info` inside your Eclipse folder.
