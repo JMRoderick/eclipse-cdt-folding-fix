@@ -81,7 +81,11 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
   org.eclipse.jface.text,3.32.7.v20261227-1356,dropins/folding-fix/plugins/org.eclipse.jface.text_3.32.7.v20261227-1356.jar,4,false
   org.eclipse.cdt.ui,9.1.1.202612271352,dropins/folding-fix/plugins/org.eclipse.cdt.ui_9.1.1.202612271352.jar,4,false
   ```
-* Delete the cached OSGi runtime folders (`configuration/org.eclipse.osgi`, `configuration/org.eclipse.core.runtime`, and `configuration/org.eclipse.update`).
+* **Delete the cached OSGi runtime folders:**
+  OSGi (*Open Services Gateway initiative*) is Eclipse's modular plugin engine. Deleting its cached metadata forces Eclipse to re-read your updated `bundles.info` and load the new `.jar` files cleanly:
+  - `<eclipse-install-dir>/configuration/org.eclipse.osgi`
+  - `<eclipse-install-dir>/configuration/org.eclipse.core.runtime`
+  - `<eclipse-install-dir>/configuration/org.eclipse.update`
 * Launch Eclipse once from the terminal using the `-clean` flag (`./eclipse -clean`).
 
 ## Reverting to Stock Eclipse
