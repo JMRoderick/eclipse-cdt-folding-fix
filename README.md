@@ -109,7 +109,6 @@ A codebase-wide caller audit across `eclipse.platform.ui` and `cdt` confirmed th
    * Confined to the internal `org.eclipse.cdt.internal.ui.text.folding` package implementing `ICFoldingStructureProvider`, with no external callers or extension points affected.
 
 ## Disclaimer & License
-I used an AI and about 36 hours to trace this bug down. It works on my machine, but we will need some guinea pigs to test if this patch is stable on other machines.
 These patches are provided **"AS IS"**, without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and noninfringement. In no event shall the authors or contributors be liable for any claim, damages, data loss, or other liability arising from applying, building, or using these modifications with Eclipse IDE. Back up your Eclipse installation and workspace before modifying or replacing core plugins.
 
 Distributed under the [Eclipse Public License 2.0 (EPL-2.0)](https://eclipse.org).
