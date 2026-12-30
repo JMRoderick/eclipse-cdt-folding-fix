@@ -12,6 +12,8 @@ Patches for **Eclipse Platform (`4.38` / `R4_38`)** and **Eclipse CDT (`12.3.0` 
 
 5. **Preprocessor `#if 0` branch folding & startup stability:** Prevents newly typed or pasted `#if 0 ... #endif` blocks from self-closing, preserves collapsed state on shifted `#if 0` blocks and functions during unclosed quotes (`'`) or braces (`{`), and ensures inactive `#if 0` blocks open collapsed on startup.
 
+6. **Upward fold-swallowing on incomplete declarations (e.g., dangling `void`):** Prevents collapsed or expanded functions from stretching their start offset upward across unfinished edits when CDT's error-recovery parser merges adjacent declarations, and blocks recycling collapsed folds during offset collisions.
+
 ## Included Files
 * `eclipse-folding-platform.patch` — Modifies `ProjectionDocument.java` (`org.eclipse.text`), `ProjectionViewer.java`, and `ProjectionAnnotationModel.java` (`org.eclipse.jface.text`).
 * `eclipse-folding-cdt.patch` — Modifies `DefaultCFoldingStructureProvider.java` (`org.eclipse.cdt.ui`).
@@ -95,18 +97,17 @@ These steps compile the three patched Eclipse plugin `.jar` files from source:
 * Launch Eclipse once with the `-clean` flag (`<eclipse-install-dir>/eclipse -clean`).
 * *(Optional — if installed via Equinox P2 instead of `<eclipse-install-dir>/dropins/`)*: Open **Help > Installation Details > Installation History**, select the configuration timestamp recorded in **Before Installing**, and click **Revert**.
 
-## Call-Site & Impact Audit
-A codebase-wide caller audit across `eclipse.platform.ui` and `cdt` confirmed that all modifications are confined to internal implementation methods with no public API changes or unintended side effects:
+## Call-Site & Impact Audit (v1.03)
 
-1. **`ProjectionAnnotationModel` & `ProjectionViewer` (`expandAll` / `modifyAnnotations`):**
-   * User-initiated expand actions—gutter `+` clicks, keyboard expand (`Ctrl+Numpad_Add`), `Ctrl+/` (`Toggle Folding`), navigating to compiler errors/search matches (`exposeModelRange`), and direct edits inside a hidden region (`handleVisibleDocumentChanged`)—all route through `expand()`, `expandAll()`, or `toggleExpansionState()`, which set `fAllowExpand = true` and continue to unfold normally.
-   * Background CDT reconciler updates route exclusively through `modifyAnnotations()`, which sets `fAllowExpand = false` to prevent unintended unfolding during offset shifts.
-2. **`ProjectionViewer` (`catchupWithProjectionAnnotationModel` / `processDeletions` / `processChanges`):**
-   * All three methods are `private` to `ProjectionViewer`; no external classes or subclasses call them directly.
-3. **`ProjectionDocument` (`ChildDocument` & `ProjectionDocumentManager`):**
-   * `ChildDocument` is the only subclass of `ProjectionDocument` in `org.eclipse.text`. The boundary-overlap fix preserves existing public API signatures across both standard code folding and segmented sub-documents.
-4. **`DefaultCFoldingStructureProvider`:**
-   * Confined to the internal `org.eclipse.cdt.internal.ui.text.folding` package implementing `ICFoldingStructureProvider`, with no external callers or extension points affected.
+All changes across `eclipse.platform.ui` and `cdt` remain confined to internal methods with zero public API changes:
+
+1. **ProjectionAnnotationModel & ProjectionViewer:**
+   - User actions (gutter clicks, `Ctrl+/`, search/error jumps, direct hidden-region edits) still call `expand()` or `toggleExpansionState()` normally.
+   - Reconciler updates route through `modifyAnnotations()` without triggering proximity auto-collapse on new `#if 0` blocks, and redraw the vertical ruler on document edits.
+2. **ProjectionDocument (`org.eclipse.text`):**
+   - Boundary-overlap handling preserves exact public signatures for `ChildDocument` and standard projection.
+3. **DefaultCFoldingStructureProvider (`org.eclipse.cdt.ui`):**
+   - Confined to the internal `folding` package (`fInitialLoad`, `fLastEditOffset`, `isStructuralScanIncomplete`, upward-shift guard, and skipping collapsed entries in `match()`), with no external callers or extension points affected.
 
 ## Disclaimer & License
 These patches are provided **"AS IS"**, without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and noninfringement. In no event shall the authors or contributors be liable for any claim, damages, data loss, or other liability arising from applying, building, or using these modifications with Eclipse IDE. Back up your Eclipse installation and workspace before modifying or replacing core plugins.
