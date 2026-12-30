@@ -1,6 +1,6 @@
 # Eclipse CDT Code-Folding Stability Fix
 
-> **Download Prebuilt JARs:** Grab the ready-to-install `.jar` plugins from the [**Latest Release**](https://github.com) page (or build from the `.patch` files below).
+> **Download Prebuilt JARs:** Grab the ready-to-install `.jar` plugins from the [**Latest Release**](../../releases/latest) page (or build from the `.patch` files below).
 
 Patches for **Eclipse Platform (`4.38` / `R4_38`)** and **Eclipse CDT (`12.3.0` / `CDT_12_3_0`)** that prevent collapsed C/C++ functions from unexpectedly unfolding during routine editing.
 
