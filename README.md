@@ -10,6 +10,8 @@ Patches for **Eclipse Platform (`4.38` / `R4_38`)** and **Eclipse CDT (`12.3.0` 
 3. **Incomplete syntax mid-edit (unclosed `{` braces):** Pauses `DefaultCFoldingStructureProvider` updates while `fAST == null` or syntax errors exist, preserving active folds until valid syntax is restored.
 4. **Stale gutter `+`/`-` folding icons when inserting or editing lines:** Forces `ProjectionViewer` to redraw the vertical ruler on `UpdateDocumentListener.documentChanged()` and after `catchupWithProjectionAnnotationModel()` so gutter folding markers stay aligned with shifted line numbers immediately without requiring a scroll event.
 
+5. **Preprocessor `#if 0` branch folding & startup stability:** Prevents newly typed or pasted `#if 0 ... #endif` blocks from self-closing, preserves collapsed state on shifted `#if 0` blocks and functions during unclosed quotes (`'`) or braces (`{`), and ensures inactive `#if 0` blocks open collapsed on startup.
+
 ## Included Files
 * `eclipse-folding-platform.patch` — Modifies `ProjectionDocument.java` (`org.eclipse.text`), `ProjectionViewer.java`, and `ProjectionAnnotationModel.java` (`org.eclipse.jface.text`).
 * `eclipse-folding-cdt.patch` — Modifies `DefaultCFoldingStructureProvider.java` (`org.eclipse.cdt.ui`).
